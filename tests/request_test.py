@@ -68,8 +68,11 @@ else:
                 with self.subTest(source=source, status=status):
                     output, _ = self.run_picker(SOURCE=source, HTTP_STATUS=status,
                                                CAPACITY_URL='https://capacity.example/capacity')
-                    self.assertIn('choice=self-hosted', output)
+                    self.assertIn('choice=hosted', output)
                     self.assertIn('reason=fallback:', output)
+                    output, _ = self.run_picker(SOURCE=source, HTTP_STATUS=status, UNAVAILABLE='self-hosted',
+                                               CAPACITY_URL='https://capacity.example/capacity')
+                    self.assertIn('choice=self-hosted', output)
 
     def test_real_http_redirect_is_not_a_decision(self):
         class Handler(BaseHTTPRequestHandler):
@@ -91,7 +94,7 @@ else:
                 with tempfile.TemporaryDirectory() as directory:
                     env = {k: v for k, v in os.environ.items() if not k.startswith('PICKER_')}
                     env.update(SOURCE='service', TAILNET_CLIENT_ID='', OVERFLOW='',
-                               SELF_HOSTED='["self-hosted"]', HOSTED='"ubuntu-latest"',
+                               SELF_HOSTED='["self-hosted"]', HOSTED='"ubuntu-latest"', UNAVAILABLE='self-hosted',
                                CAPACITY_URL=f'http://localhost:{server.server_port}/capacity',
                                GITHUB_OUTPUT=directory + '/output')
                     for status, expected in [(200, 'hosted'), (302, 'self-hosted')]:
@@ -116,8 +119,10 @@ else:
 
     def test_http_error(self):
         output, _ = self.run_picker(FAIL_CURL='yes')
-        self.assertIn('choice=self-hosted', output)
+        self.assertIn('choice=hosted', output)
         self.assertIn('reason=fallback:', output)
+        output, _ = self.run_picker(FAIL_CURL='yes', UNAVAILABLE='self-hosted')
+        self.assertIn('choice=self-hosted', output)
 
     def test_service_contract_and_proxy(self):
         output, calls = self.run_picker(SOURCE='service', CAPACITY_URL='https://capacity.example/capacity',

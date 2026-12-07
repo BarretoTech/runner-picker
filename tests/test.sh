@@ -27,9 +27,10 @@ check 'hosted fallback' hosted
 jq -n '{total_count:101,runners:[range(100)|{status:"offline",busy:false,labels:[]}]}' > "$work/page-1.json"
 jq -n --argjson r "$runner" '{total_count:101,runners:[$r]}' > "$work/page-2.json"
 check pagination self-hosted
-printf 'invalid' > "$work/page-1.json"; check 'bad API JSON' self-hosted
-printf '{"message":"denied"}' > "$work/page-1.json"; check 'API error payload' self-hosted
-rm "$work/page-1.json"; check 'API transport failure' self-hosted
+printf 'invalid' > "$work/page-1.json"; check 'bad API JSON' hosted
+printf '{"message":"denied"}' > "$work/page-1.json"; check 'API error payload' hosted
+rm "$work/page-1.json"; check 'API transport failure' hosted
+rm -f "$work/page-1.json"; UNAVAILABLE=self-hosted check 'GitHub source self-hosted when unavailable' self-hosted
 SELF_HOSTED=invalid check 'bad self-hosted JSON' self-hosted 'invalid self-hosted'
 SELF_HOSTED='["self-hosted"] ["linux"]' check 'multiple JSON values' self-hosted 'invalid self-hosted'
 HOSTED=invalid check 'bad hosted JSON' self-hosted 'invalid hosted'
@@ -46,6 +47,8 @@ check 'service hosted' hosted
 printf '{"choice":"self-hosted","reason":"available"}' > "$PICKER_SERVICE_FIXTURE"
 check 'service self-hosted' self-hosted
 printf '{"choice":"hosted","reason":"bad\noutput"}' > "$PICKER_SERVICE_FIXTURE"
-check 'malformed service response' self-hosted
-TAILNET_CLIENT_ID=example TAILNET_OUTCOME=failure check 'network setup failure' self-hosted
+check 'malformed service response' hosted
+TAILNET_CLIENT_ID=example TAILNET_OUTCOME=failure check 'network setup failure' hosted
+UNAVAILABLE=self-hosted TAILNET_CLIENT_ID=example TAILNET_OUTCOME=failure check 'self-hosted when unavailable' self-hosted
+UNAVAILABLE=bogus check 'invalid unavailable' self-hosted 'invalid unavailable'
 printf 'All decision tests passed.\n'
