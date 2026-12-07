@@ -66,7 +66,7 @@ The action performs a GET on `capacity-url` with URL-encoded parameters:
 | `org` | Caller repository owner; sent only with an overflow offer |
 | `blacksmith` | Optional overflow offer; a string target, or the first label of an array target |
 
-Labels used with a service must not contain commas. The endpoint returns HTTP 200 and JSON `{"choice":"self-hosted","reason":"idle runners available"}`. Wire choices are `self-hosted`, `blacksmith`, and `hosted`. The `blacksmith` wire value selects the configured `overflow` input and is exposed as public output `choice: overflow`; selecting it without an input is an error. The provider-specific wire name is retained for service compatibility, even when the configured target uses another provider. `hosted` selects the hosted input. The reason must be a nonempty, single-line string of at most 500 characters, without percent or control characters. Malformed responses, any HTTP status other than 200 and timeouts return the self-hosted fallback. The action never sends its `token` input to the service. Protect the service through network access controls or your authenticated gateway.
+Labels used with a service must not contain commas. The endpoint returns HTTP 200 and JSON `{"choice":"self-hosted","reason":"idle runners available"}`. Wire choices are `self-hosted`, `blacksmith`, and `hosted`. The `blacksmith` wire value selects the configured `overflow` input and is exposed as public output `choice: overflow`; selecting it without an input is an error. The provider-specific wire name is retained for service compatibility, even when the configured target uses another provider. `hosted` selects the hosted input. The reason must be a nonempty, single-line string of at most 500 characters, without percent or control characters. Malformed responses, any HTTP status other than 200 and timeouts select the `unavailable` fallback. The action never sends its `token` input to the service. Protect the service through network access controls or your authenticated gateway.
 
 ## Inputs
 
@@ -85,6 +85,7 @@ All runs-on inputs are JSON, including strings: use `'"ubuntu-latest"'`, not `'u
 | `tailnet-client-id` | empty | Optional Tailscale federated identity client ID |
 | `tailnet-tags` | `tag:ci` | Comma-separated identity tags |
 | `weight` | `1` | Service request weight, interpreted by the service |
+| `unavailable` | `hosted` | Runner when the decision source gives no usable answer: `hosted` or `self-hosted` |
 
 Integers must be between 1 and 999999. Invalid inputs produce a clear error annotation and successful action completion with self-hosted fallback. If `self-hosted` itself is invalid, the only usable fallback is `["self-hosted"]`.
 
@@ -100,7 +101,7 @@ Integers must be between 1 and 999999. Invalid inputs produce a clear error anno
 
 The GitHub source lists `/orgs/{org}/actions/runners` or `/repos/{owner}/{repo}/actions/runners` with `per_page=100`, pagination and `X-GitHub-Api-Version: 2022-11-28`. A runner counts only when online, not busy, and carrying every requested label, compared case-insensitively. At least `min-idle` matches selects self-hosted; otherwise a configured overflow is selected, then hosted. This does not probe overflow availability. The service source delegates that decision, passing `weight` instead of `min-idle`.
 
-Any API, parsing, validation or network error keeps self-hosted labels so capacity detection does not fail the job. Requests have connection and total timeouts. Runner listings stop at 1000 pages; incomplete listings fail safely.
+When the decision source gives no usable answer (a network or private-network failure, a timeout, a status other than 200, or a malformed response or runner listing), the action selects `unavailable`: `hosted` by default, so jobs do not wait on a pool whose state is unknown, or `self-hosted` to keep them on the pool. The reason is `fallback: decision source unavailable`. Invalid inputs and a missing GitHub `token` are configuration errors: they keep self-hosted labels with the reason `fallback: decision unavailable`. Neither case fails the job. Requests have connection and total timeouts. Runner listings stop at 1000 pages.
 
 ## Security
 

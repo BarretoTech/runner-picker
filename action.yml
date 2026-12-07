@@ -48,6 +48,10 @@ inputs:
     description: "Positive integer capacity request weight"
     required: false
     default: "1"
+  unavailable:
+    description: "Runner when the decision source gives no usable answer: hosted or self-hosted"
+    required: false
+    default: "hosted"
 outputs:
   runs-on:
     description: JSON runs-on value for fromJSON
@@ -88,4 +92,5 @@ runs:
         TAILNET_CLIENT_ID: ${{ inputs.tailnet-client-id }}
         TAILNET_OUTCOME: ${{ steps.tailnet.outcome }}
         WEIGHT: ${{ inputs.weight }}
+        UNAVAILABLE: ${{ inputs.unavailable }}
       run: bash "$ACTION_PATH/src/pick.sh"
